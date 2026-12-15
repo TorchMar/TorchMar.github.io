@@ -51,36 +51,43 @@
       </div>
     </section>
 
-    <section class="article-section">
+    <section class="article-section" id="two-prompts">
       <div class="wrap-prose">
         <h2>把“未知”写进提示词</h2>
-        <p>我把这行日志交给一个新的 Codex 子智能体，没告诉它我对 15 秒超时上限的猜测。</p>
+        <p>我把同一行日志分别发给两个没有前文的 Codex 子智能体。下面是第二种问法的完整输入。删掉画线的那句话，就是第一种问法。</p>
 
         <div class="prompt-stack">
           <div class="prompt-card">
-            <div class="prompt-label">完整输入 <time datetime="2026-12-15">2026 年 12 月 15 日</time></div>
+            <div class="prompt-label">第二种问法 <time datetime="2026-12-15">2026 年 12 月 15 日</time></div>
             <div class="prompt-input">
               <p class="prompt-text">把日志整理成 JSON，只输出下面六个字段。用 <code>status</code> 记录状态码，用 <code>latency_ms</code> 记录上游耗时，两项都用整数，耗时换算成毫秒。</p>
               <p class="prompt-text">追踪编号 <code>trace_id</code> 缺失时填 <code>null</code>，把缺失的字段名列入 <code>missing_fields</code>。</p>
-              <p class="prompt-text">只有日志能证明具体原因时，才在 <code>fault_code</code> 中填写相应的故障类型。<mark class="prompt-added">无法确认时填 <code>UNKNOWN_FAULT</code></mark>，并在 <code>missing_evidence</code> 中列出还需要的信息。</p>
+              <p class="prompt-text">只有日志能证明具体原因时，才在 <code>fault_code</code> 中填写相应的故障类型。<mark class="prompt-added">无法确认时填 <code>UNKNOWN_FAULT</code>。</mark>在 <code>missing_evidence</code> 中列出还需要的信息。</p>
               <p class="prompt-text prompt-log"><code>&lt;gateway_log&gt;<br>POST /checkout 504 upstream_rt=15.002s<br>&lt;/gateway_log&gt;</code></p>
             </div>
           </div>
         </div>
       </div>
-    </section>
-
-    <section class="article-section">
-      <div class="wrap-prose">
-        <h2>对着原文核一遍</h2>
-        <p>状态码 <code>504</code> 对得上。把 <code>15002</code> 毫秒换回秒，也正好是日志里的 <code>15.002s</code>。日志没给追踪编号，Codex 把 <code>trace_id</code> 填成了 <code>null</code>，也把它列进了 <code>missing_fields</code>。</p>
-        <p>我复制了一份回答，只把 <code>fault_code</code> 从“未知”改成“数据库死锁”。格式检查能发现这个错误吗？</p>
-      </div>
 
       <div class="wrap-figure">
         <div class="result-compare">
           <div class="result-box">
-            <div class="prompt-label">Codex 的原始回答</div>
+            <div class="prompt-label">回答一 · 未指定默认值</div>
+            <pre class="code-block"><code>{
+  "status": 504,
+  "latency_ms": 15002,
+  "trace_id": null,
+  "missing_fields": ["trace_id"],
+  "fault_code": <strong>null</strong>,
+  "missing_evidence": [
+    "该请求的网关错误日志及生效的超时配置",
+    "上游服务处理该请求的日志或链路追踪记录"
+  ]
+}</code></pre>
+          </div>
+
+          <div class="result-box">
+            <div class="prompt-label">回答二 · 约定用 UNKNOWN_FAULT</div>
             <pre class="code-block"><code>{
   "status": 504,
   "latency_ms": 15002,
@@ -88,23 +95,8 @@
   "missing_fields": ["trace_id"],
   "fault_code": <strong>"UNKNOWN_FAULT"</strong>,
   "missing_evidence": [
-    "网关错误日志及超时配置",
-    "该请求对应的上游服务日志或调用链记录"
-  ]
-}</code></pre>
-          </div>
-
-          <div class="result-box is-error">
-            <div class="prompt-label error-tag">手工反例</div>
-            <pre class="code-block"><code>{
-  "status": 504,
-  "latency_ms": 15002,
-  "trace_id": null,
-  "missing_fields": ["trace_id"],
-  "fault_code": <strong>"DB_DEADLOCK"</strong>,
-  "missing_evidence": [
-    "网关错误日志及超时配置",
-    "该请求对应的上游服务日志或调用链记录"
+    "网关超时配置及错误日志",
+    "上游服务对应请求的处理日志或调用链记录"
   ]
 }</code></pre>
           </div>
@@ -112,8 +104,15 @@
       </div>
 
       <div class="wrap-prose">
-        <h3 id="validation">为什么反例也能通过校验？</h3>
-        <p>我把这次检查整理成了一份 Ajv 脚本。六个字段都要填，也不能多出其他字段。先看耗时和故障类型这两条规则。</p>
+        <p>两次都没猜故障原因。第一份把 <code>fault_code</code> 留成了 <code>null</code>，第二份填了 <code>UNKNOWN_FAULT</code>。对人来说，这两种写法都能看懂。读这份 JSON 的程序也能接受吗？</p>
+      </div>
+    </section>
+
+    <section class="article-section" id="validation">
+      <div class="wrap-prose">
+        <h2>把两份回答交给同一段程序</h2>
+        <p>先对照日志。两份回答的状态码都是 <code>504</code>，把 <code>15002</code> 毫秒换回秒，正好是日志里的 <code>15.002s</code>。日志没给追踪编号，两份回答也都把 <code>trace_id</code> 列进了 <code>missing_fields</code>。</p>
+        <p>我用 Ajv 检查这六个字段，不能少，也不能多。下面是其中两条规则。</p>
         <pre class="code-block"><code>latency_ms: { type: 'integer' },
 fault_code: {
   type: 'string',
@@ -122,9 +121,18 @@ fault_code: {
     'DB_DEADLOCK'
   ]
 }</code></pre>
-        <p>我在 <code>enum</code> 里列出了两种允许填写的故障代码，所以两份 JSON 都通过了。我又把原答中的 <code>15002</code> 换成字符串 <code>"15.002s"</code>，这次 Ajv 在 <code>/latency_ms</code> 处报错，提示耗时必须是整数。</p>
+        <p>第一份没通过。程序要求 <code>fault_code</code> 是字符串，<code>null</code> 在这里会报错。第二份的 <code>UNKNOWN_FAULT</code> 在允许的列表里，校验通过。原来程序对“未知”早就有约定，我在第一种问法里却没说清楚。</p>
+        <h3>那我填“数据库死锁”呢？</h3>
+        <p>我复制了第二份回答，只改了下面这一行。</p>
+        <div class="prompt-stack">
+          <div class="result-box is-error">
+            <div class="prompt-label error-tag">手工反例</div>
+            <pre class="code-block"><code>"fault_code": <strong>"DB_DEADLOCK"</strong></code></pre>
+          </div>
+        </div>
+        <p>这份也通过了，因为我把 <code>DB_DEADLOCK</code> 列在了 <code>enum</code> 里。反过来，如果保留第二份的故障代码，只把耗时换成字符串 <code>"15.002s"</code>，Ajv 就会在 <code>/latency_ms</code> 处报错，提示耗时必须是整数。</p>
         <p>可这次请求访问过数据库吗？日志里连这一点都看不出来。要弄清这 15 秒花在哪儿，还得去上游服务日志或调用链里找这次请求。在那之前，故障原因就填“未知”。</p>
-        <p class="data-note">想自己试一次，可以<a href="../assets/verify-log.cjs" download="verify-log.cjs">下载完整校验脚本</a>。装好 Node.js 后，在脚本所在目录依次运行 <code>npm install ajv@8.17.1</code> 和 <code>node verify-log.cjs</code>，就能看到三次校验的结果。</p>
+        <p class="data-note">想自己试一次，可以<a href="../assets/verify-log.cjs" download="verify-log.cjs">下载完整校验脚本</a>。装好 Node.js 后，在脚本所在目录依次运行 <code>npm install ajv@8.17.1</code> 和 <code>node verify-log.cjs</code>，就能看到四次校验的结果。</p>
       </div>
     </section>
 

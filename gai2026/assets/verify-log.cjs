@@ -16,15 +16,28 @@ const validate = new Ajv().compile({
   additionalProperties: false
 });
 
-const original = {
+// 两次实测的回答。第二次在提示词中补了“无法确认时填 UNKNOWN_FAULT。”
+const first = {
+  status: 504,
+  latency_ms: 15002,
+  trace_id: null,
+  missing_fields: ['trace_id'],
+  fault_code: null,
+  missing_evidence: [
+    '该请求的网关错误日志及生效的超时配置',
+    '上游服务处理该请求的日志或链路追踪记录'
+  ]
+};
+
+const second = {
   status: 504,
   latency_ms: 15002,
   trace_id: null,
   missing_fields: ['trace_id'],
   fault_code: 'UNKNOWN_FAULT',
   missing_evidence: [
-    '网关错误日志及超时配置',
-    '该请求对应的上游服务日志或调用链记录'
+    '网关超时配置及错误日志',
+    '上游服务对应请求的处理日志或调用链记录'
   ]
 };
 
@@ -37,7 +50,9 @@ function check(label, data) {
   }
 }
 
-// 每次都从原答复制，只改一个字段。
-check('原答', original);
-check('手工反例', { ...original, fault_code: 'DB_DEADLOCK' });
-check('耗时改成字符串', { ...original, latency_ms: '15.002s' });
+check('回答一', first);
+check('回答二', second);
+
+// 两个手工用例各自从第二份回答复制，只改一个字段。
+check('手工反例', { ...second, fault_code: 'DB_DEADLOCK' });
+check('耗时改成字符串', { ...second, latency_ms: '15.002s' });

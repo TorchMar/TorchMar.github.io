@@ -1638,6 +1638,7 @@ mark.op-good {
     --page-gutter: 16px;
   }
 
+  .prompt-card,
   .result-box,
   .diff-showcase,
   .code-panel,
