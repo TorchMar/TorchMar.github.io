@@ -8,7 +8,7 @@
   --ink: #202522;
   --accent: #285648;
   --accent-deep: #1D4237;
-  --muted: #565F5A;
+  --muted: #46524B;
   --bg-tint: #EBEFEB;
   --bg-tint-strong: #DCE2DC;
   --line: #DADFD9;
@@ -434,7 +434,7 @@ strong {
 
 .toc-desc {
   font-family: var(--font-sans);
-  font-size: 17px;
+  font-size: 17.5px;
   line-height: 1.65;
   font-weight: 400;
   color: var(--muted);
@@ -727,7 +727,7 @@ pre code,
   margin-top: 6px;
   padding-top: 22px;
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.58;
   color: var(--muted);
   max-width: 24em;
@@ -765,7 +765,7 @@ pre code,
   gap: 6px 12px;
   margin-bottom: 10px;
   font-family: var(--font-sans);
-  font-size: 14.5px;
+  font-size: 15.5px;
   line-height: 1.45;
   font-weight: 600;
   color: var(--muted);
@@ -872,7 +872,7 @@ mark.prompt-added {
 
 .diff-label {
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   font-weight: 600;
   color: var(--muted);
@@ -909,7 +909,7 @@ mark.op-good {
 
 .diff-outcome {
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -967,7 +967,7 @@ mark.op-good {
   margin-top: 14px;
   margin-inline: auto;
   font-family: var(--font-sans);
-  font-size: 15.5px;
+  font-size: 17px;
   line-height: 1.6;
   color: var(--muted);
   max-width: var(--prose-max);
@@ -1080,9 +1080,18 @@ mark.op-good {
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
-  font-size: 15px;
+  font-size: 16.5px;
   line-height: 1.68;
   color: var(--muted);
+}
+
+.data-note code {
+  display: block;
+  font-size: 0.96em;
+}
+
+.data-note code:first-of-type {
+  margin-top: 10px;
 }
 
 /* --------------------------------------------------------------------------
@@ -1101,7 +1110,7 @@ mark.op-good {
   border-top: 1.5px solid var(--ink);
   border-bottom: 1.5px solid var(--ink);
   font-family: var(--font-sans);
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--ink);
 }
@@ -1112,7 +1121,7 @@ mark.op-good {
   text-align: left;
   margin-bottom: 12px;
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.55;
   font-weight: 500;
   color: var(--muted);
@@ -1480,7 +1489,7 @@ mark.op-good {
   }
 
   .toc-desc {
-    font-size: 16px;
+    font-size: 16.5px;
     line-height: 1.62;
   }
 
@@ -1574,7 +1583,7 @@ mark.op-good {
     padding-top: 0;
     padding-left: 12px;
     border-left: 2px solid var(--accent);
-    font-size: 14.5px;
+    font-size: 15.5px;
     max-width: none;
   }
 
@@ -1594,9 +1603,12 @@ mark.op-good {
     font-size: clamp(13px, 4.15vw, 16.5px);
   }
 
-  .figure-caption,
+  .figure-caption {
+    font-size: 16px;
+  }
+
   .editorial-table {
-    font-size: 14.5px;
+    font-size: 15px;
     line-height: 1.6;
   }
 

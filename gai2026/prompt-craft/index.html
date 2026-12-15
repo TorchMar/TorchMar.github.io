@@ -54,7 +54,8 @@
     <section class="article-section" id="two-prompts">
       <div class="wrap-prose">
         <h2>把“未知”写进提示词</h2>
-        <p>我把同一行日志分别发给两个没有前文的 Codex 子智能体。下面是第二种问法的完整输入。删掉画线的那句话，就是第一种问法。</p>
+        <p>我把同一行日志分别发给两个没有前文的 Codex 子智能体。每种问法只试了一次，重新提问时，回答可能会变。</p>
+        <p>下面是第二种问法的完整输入。删掉画线的那句话，就是第一种问法。</p>
 
         <div class="prompt-stack">
           <div class="prompt-card">
@@ -132,7 +133,10 @@ fault_code: {
         </div>
         <p>这份也通过了，因为我把 <code>DB_DEADLOCK</code> 列在了 <code>enum</code> 里。反过来，如果保留第二份的故障代码，只把耗时换成字符串 <code>"15.002s"</code>，Ajv 就会在 <code>/latency_ms</code> 处报错，提示耗时必须是整数。</p>
         <p>可这次请求访问过数据库吗？日志里连这一点都看不出来。要弄清这 15 秒花在哪儿，还得去上游服务日志或调用链里找这次请求。在那之前，故障原因就填“未知”。</p>
-        <p class="data-note">想自己试一次，可以<a href="../assets/verify-log.cjs" download="verify-log.cjs">下载完整校验脚本</a>。装好 Node.js 后，在脚本所在目录依次运行 <code>npm install ajv@8.17.1</code> 和 <code>node verify-log.cjs</code>，就能看到四次校验的结果。</p>
+        <p class="data-note">先<a href="../assets/verify-log.cjs" download="verify-log.cjs">下载完整校验脚本</a>。装好 Node.js 后，在脚本所在目录依次运行下面两条命令，就能看到四次校验的结果。
+          <code>npm install ajv@8.17.1</code>
+          <code>node verify-log.cjs</code>
+        </p>
       </div>
     </section>
 
