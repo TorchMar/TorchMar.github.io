@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>让 AI 修改代码时，我会检查什么 · 编程手札</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="site-brand" href="../">编程手札</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a class="nav-link" href="../">首页</a>
+        <a class="nav-link" href="../prompt-craft/">提示设计</a>
+        <a class="nav-link is-active" href="../agent-workflows/" aria-current="page">代码审查</a>
+        <a class="nav-link" href="../case-studies/">性能实验</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <header class="article-header wrap-prose">
+      <h1 class="article-title">让 AI 修改代码时，<span class="clause">我会检查什么</span></h1>
+      <p class="article-lead">两次请求分别耗时 0 毫秒和 80 毫秒，平均是 40 毫秒。下面的代码把 0 转成了空值。如果统计时跳过空值，就只剩下那次 80 毫秒的请求了。</p>
+    </header>
+
+    <section class="article-lead-visual wrap-figure" id="zero-value" aria-label="默认值运算符修改前后对比">
+      <div class="diff-showcase">
+        <div class="diff-row">
+          <span class="diff-label">原写法</span>
+          <code class="diff-code">const shown = latency <mark class="op-warn">||</mark> null;</code>
+          <span class="diff-outcome">latency 为 0 时得到 null</span>
+        </div>
+        <div class="diff-row">
+          <span class="diff-label">修改后</span>
+          <code class="diff-code">const shown = latency <mark class="op-good">??</mark> null;</code>
+          <span class="diff-outcome">latency 为 0 时保留 0</span>
+        </div>
+        <p class="diff-scope">这里的 <code>latency</code> 是非负整数。只有 <code>null</code> 和 <code>undefined</code> 表示耗时缺失。</p>
+      </div>
+    </section>
+
+    <section class="article-section">
+      <div class="wrap-prose">
+        <h2>为什么会丢掉 0？</h2>
+        <p>在 JavaScript 里，<code>||</code> 会把左边的值当作条件来判断。数字 <code>0</code> 在这里算作假，所以 <code>0 || null</code> 返回了右边的 <code>null</code>。</p>
+        <p>换成 <code>??</code> 后，只有左边是 <code>null</code> 或 <code>undefined</code> 时，才会用到右边的默认值。这样就能保留日志里记下的 <code>0</code>。</p>
+      </div>
+    </section>
+
+    <section class="article-section" id="one-line">
+      <div class="wrap-prose">
+        <h2>我怎样让 AI 只改这一行</h2>
+        <p>我把两行代码一起发给一个没有前文的 Codex 子智能体。两行都用了 <code>||</code>。我想让它保留 0 毫秒的耗时，又得让空白的服务名照常显示“未命名”。</p>
+        <div class="prompt-stack">
+          <blockquote class="prompt-card">
+            <p class="prompt-text">只改请求耗时 <code>latency</code> 的默认值处理。输入 0 时保留 0，输入 <code>null</code> 或 <code>undefined</code> 时返回 <code>null</code>。其他字段保持原样。请列出你改动的那一行。</p>
+          </blockquote>
+        </div>
+        <p>它只回了一行 <code>const shown = latency ?? null;</code>。我用这行代码替换了原来的第一行。</p>
+      </div>
+
+      <div class="wrap-figure">
+        <div class="code-pair">
+          <div class="code-panel">
+            <div class="code-panel-title">发给 Codex 的两行代码</div>
+            <pre class="code-block"><code>const shown = latency <mark class="op-warn">||</mark> null;
+const label = service || "未命名";</code></pre>
+          </div>
+          <div class="code-panel">
+            <div class="code-panel-title">按回复替换第一行后</div>
+            <pre class="code-block"><code>const shown = latency <mark class="op-good">??</mark> null;
+const label = service || "未命名";</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap-prose">
+        <p>我在 Node.js 里跑了修改前后的代码。耗时试了四个值，服务名特意留空。五项结果里，只有第一项应该变。</p>
+        <div class="table-wrap">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th scope="col">输入</th>
+                <th scope="col">修改前</th>
+                <th scope="col">修改后</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>耗时 <code>0</code></td>
+                <td><code>null</code></td>
+                <td><strong><code>0</code></strong></td>
+              </tr>
+              <tr>
+                <td>耗时 <code>15</code></td>
+                <td><code>15</code></td>
+                <td><code>15</code></td>
+              </tr>
+              <tr>
+                <td>耗时 <code>null</code></td>
+                <td><code>null</code></td>
+                <td><code>null</code></td>
+              </tr>
+              <tr>
+                <td>耗时 <code>undefined</code></td>
+                <td><code>null</code></td>
+                <td><code>null</code></td>
+              </tr>
+              <tr>
+                <td>服务名 <code>""</code></td>
+                <td>未命名</td>
+                <td>未命名</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="average">再算一次平均值</h3>
+        <p>我把开头的两条请求放回去，用同一段代码算了两次平均值。两次都跳过 <code>null</code>，只换了处理耗时的那一行。</p>
+        <pre class="code-block"><code>function mean(read) {
+  const ms = [0, 80].map(read)
+    .filter(x => x !== null);
+  const sum = ms.reduce(
+    (a, b) => a + b, 0
+  );
+  return sum / ms.length;
+}
+
+console.log(mean(x => x || null));
+console.log(mean(x => x ?? null));</code></pre>
+        <p>第一行打印出 <strong>80</strong>，第二行打印出 <strong>40</strong>。两次的总耗时都是 80 毫秒，变的是分母。原写法只留下了 <code>[80]</code>，改完后 <code>[0, 80]</code> 里的两次请求都算进去了。</p>
+      </div>
+    </section>
+
+    <section class="article-section">
+      <div class="wrap-prose">
+        <h2>有一处 <code>||</code> 应该留下</h2>
+        <p>最后一项为什么值得单独测？我试着把服务名那一行也换成 <code>??</code>。前四项的结果一个都没变，最后一项的“未命名”却消失了。</p>
+        <pre class="code-block"><code>const service = "";
+console.log(service || "未命名");
+console.log(service ?? "未命名");</code></pre>
+        <p>第一次打印出“未命名”，第二次只打印了一个空行。<code>??</code> 会保留空字符串，就像它会保留数字 <code>0</code> 一样。耗时为 0 是一次有效的测量，服务名留空却正是我想用默认值的时候。</p>
+      </div>
+    </section>
+
+    <nav class="article-pager wrap-prose" aria-label="文章导航">
+      <a class="pager-link pager-prev" href="../prompt-craft/">
+        <span class="pager-dir">上一篇</span>
+        <span class="pager-name">← 从一次 504 报错谈提示设计</span>
+      </a>
+      <a class="pager-link pager-next" href="../case-studies/">
+        <span class="pager-dir">下一篇</span>
+        <span class="pager-name">百万行 CSV 的读取与内存占用 →</span>
+      </a>
+    </nav>
+  </main>
+
+  <footer class="watermark-footer">
+    <p class="course-watermark">《生成式人工智能及编程实践 2026年秋学期》</p>
+  </footer>
+</body>
+</html>

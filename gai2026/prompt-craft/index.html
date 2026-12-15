@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>从一次 504 报错谈提示设计 · 编程手札</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="site-brand" href="../">编程手札</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a class="nav-link" href="../">首页</a>
+        <a class="nav-link is-active" href="../prompt-craft/" aria-current="page">提示设计</a>
+        <a class="nav-link" href="../agent-workflows/">代码审查</a>
+        <a class="nav-link" href="../case-studies/">性能实验</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <header class="article-header wrap-prose">
+      <h1 class="article-title">从一次 504 报错<span class="clause">谈提示设计</span></h1>
+      <p class="article-lead">拿这行示例日志写故障记录，状态码和耗时都好填。到了“故障原因”这一栏，能写到哪一步？</p>
+    </header>
+
+    <section class="article-lead-visual wrap-figure" aria-label="示例网关日志批注">
+      <div class="log-callout">
+        <div class="log-line">
+          <div class="log-field">
+            <code class="log-code">POST /checkout</code>
+          </div>
+          <div class="log-field has-note">
+            <code class="log-code">504</code>
+            <span class="log-pin">网关等待上游响应超时</span>
+          </div>
+          <div class="log-field has-note">
+            <code class="log-code">upstream_rt=15.002s</code>
+            <span class="log-pin">记录的上游耗时为 15.002 秒</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="article-section">
+      <div class="wrap-prose">
+        <h2>多出来的 2 毫秒</h2>
+        <p><code>15.002s</code> 只比 15 秒多了 2 毫秒。网关是不是设了 15 秒的超时上限？要验证这个猜测，得查 <code>/checkout</code> 的网关配置。</p>
+        <p>这行日志只记了上游总耗时。网关是一直没连上，还是连上以后迟迟没收到响应？单看这个数字分不出来。</p>
+      </div>
+    </section>
+
+    <section class="article-section" id="two-prompts">
+      <div class="wrap-prose">
+        <h2>把“未知”写进提示词</h2>
+        <p>我把同一行日志分别发给两个没有前文的 Codex 子智能体。每种问法只试了一次，重新提问时，回答可能会变。</p>
+        <p>下面是第二种问法的完整输入。删掉画线的那句话，就是第一种问法。</p>
+
+        <div class="prompt-stack">
+          <div class="prompt-card">
+            <div class="prompt-label">第二种问法 <time datetime="2026-12-15">2026 年 12 月 15 日</time></div>
+            <div class="prompt-input">
+              <p class="prompt-text">把日志整理成 JSON，只输出下面六个字段。用 <code>status</code> 记录状态码，用 <code>latency_ms</code> 记录上游耗时，两项都用整数，耗时换算成毫秒。</p>
+              <p class="prompt-text">追踪编号 <code>trace_id</code> 缺失时填 <code>null</code>，把缺失的字段名列入 <code>missing_fields</code>。</p>
+              <p class="prompt-text">只有日志能证明具体原因时，才在 <code>fault_code</code> 中填写相应的故障类型。<mark class="prompt-added">无法确认时填 <code>UNKNOWN_FAULT</code>。</mark>在 <code>missing_evidence</code> 中列出还需要的信息。</p>
+              <p class="prompt-text prompt-log"><code>&lt;gateway_log&gt;<br>POST /checkout 504 upstream_rt=15.002s<br>&lt;/gateway_log&gt;</code></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap-figure">
+        <div class="result-compare">
+          <div class="result-box">
+            <div class="prompt-label">回答一 · 未指定默认值</div>
+            <pre class="code-block"><code>{
+  "status": 504,
+  "latency_ms": 15002,
+  "trace_id": null,
+  "missing_fields": ["trace_id"],
+  "fault_code": <strong>null</strong>,
+  "missing_evidence": [
+    "该请求的网关错误日志及生效的超时配置",
+    "上游服务处理该请求的日志或链路追踪记录"
+  ]
+}</code></pre>
+          </div>
+
+          <div class="result-box">
+            <div class="prompt-label">回答二 · 约定用 UNKNOWN_FAULT</div>
+            <pre class="code-block"><code>{
+  "status": 504,
+  "latency_ms": 15002,
+  "trace_id": null,
+  "missing_fields": ["trace_id"],
+  "fault_code": <strong>"UNKNOWN_FAULT"</strong>,
+  "missing_evidence": [
+    "网关超时配置及错误日志",
+    "上游服务对应请求的处理日志或调用链记录"
+  ]
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap-prose">
+        <p>两次都没猜故障原因。第一份把 <code>fault_code</code> 留成了 <code>null</code>，第二份填了 <code>UNKNOWN_FAULT</code>。对人来说，这两种写法都能看懂。读这份 JSON 的程序也能接受吗？</p>
+      </div>
+    </section>
+
+    <section class="article-section" id="validation">
+      <div class="wrap-prose">
+        <h2>把两份回答交给同一段程序</h2>
+        <p>先对照日志。两份回答的状态码都是 <code>504</code>，把 <code>15002</code> 毫秒换回秒，正好是日志里的 <code>15.002s</code>。日志没给追踪编号，两份回答也都把 <code>trace_id</code> 列进了 <code>missing_fields</code>。</p>
+        <p>我用 Ajv 检查这六个字段，不能少，也不能多。下面是其中两条规则。</p>
+        <pre class="code-block"><code>latency_ms: { type: 'integer' },
+fault_code: {
+  type: 'string',
+  enum: [
+    'UNKNOWN_FAULT',
+    'DB_DEADLOCK'
+  ]
+}</code></pre>
+        <p>第一份没通过。程序要求 <code>fault_code</code> 是字符串，<code>null</code> 在这里会报错。第二份的 <code>UNKNOWN_FAULT</code> 在允许的列表里，校验通过。原来程序对“未知”早就有约定，我在第一种问法里却没说清楚。</p>
+        <h3>那我填“数据库死锁”呢？</h3>
+        <p>我复制了第二份回答，只改了下面这一行。</p>
+        <div class="prompt-stack">
+          <div class="result-box is-error">
+            <div class="prompt-label error-tag">手工反例</div>
+            <pre class="code-block"><code>"fault_code": <strong>"DB_DEADLOCK"</strong></code></pre>
+          </div>
+        </div>
+        <p>这份也通过了，因为我把 <code>DB_DEADLOCK</code> 列在了 <code>enum</code> 里。反过来，如果保留第二份的故障代码，只把耗时换成字符串 <code>"15.002s"</code>，Ajv 就会在 <code>/latency_ms</code> 处报错，提示耗时必须是整数。</p>
+        <p>可这次请求访问过数据库吗？日志里连这一点都看不出来。要弄清这 15 秒花在哪儿，还得去上游服务日志或调用链里找这次请求。在那之前，故障原因就填“未知”。</p>
+        <p class="data-note">先<a href="../assets/verify-log.cjs" download="verify-log.cjs">下载完整校验脚本</a>。装好 Node.js 后，在脚本所在目录依次运行下面两条命令，就能看到四次校验的结果。
+          <code>npm install ajv@8.17.1</code>
+          <code>node verify-log.cjs</code>
+        </p>
+      </div>
+    </section>
+
+    <nav class="article-pager wrap-prose" aria-label="文章导航">
+      <a class="pager-link pager-prev" href="../#articles">
+        <span class="pager-dir">返回目录</span>
+        <span class="pager-name">← 文章</span>
+      </a>
+      <a class="pager-link pager-next" href="../agent-workflows/">
+        <span class="pager-dir">下一篇</span>
+        <span class="pager-name">让 AI 修改代码时，我会检查什么 →</span>
+      </a>
+    </nav>
+  </main>
+
+  <footer class="watermark-footer">
+    <p class="course-watermark">《生成式人工智能及编程实践 2026年秋学期》</p>
+  </footer>
+</body>
+</html>

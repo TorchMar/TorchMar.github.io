@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生成式 AI 编程实践手札</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./assets/motion.js"></script>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="nav-inner">
+      <a class="site-brand" href="#top">编程手札</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a class="nav-link is-active" href="#top" aria-current="page">首页</a>
+        <a class="nav-link" href="./prompt-craft/">提示设计</a>
+        <a class="nav-link" href="./agent-workflows/">代码审查</a>
+        <a class="nav-link" href="./case-studies/">性能实验</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <section class="cover-hero">
+      <div class="wrap-wide cover-grid">
+        <div class="cover-copy">
+          <h1 class="cover-title">生成式 AI<br>编程实践手札</h1>
+          <p class="cover-lead">记录我用 AI 写代码时遇到的几个问题。</p>
+          <a class="cta-link" href="./prompt-craft/"><span class="cta-label">从第一篇读起</span> <span class="cta-arrow" aria-hidden="true">→</span></a>
+        </div>
+        <div class="cover-art">
+          <img
+            class="cover-illustration"
+            src="./assets/diagrams/folded-log.webp"
+            width="1402"
+            height="1122"
+            alt="一张折起的日志纸，印着状态码 504 和耗时 15.002s"
+          >
+        </div>
+      </div>
+    </section>
+
+    <section class="toc-section" id="articles">
+      <div class="wrap-wide">
+        <div class="toc-inner">
+          <h2 class="section-title">文章</h2>
+          <ol class="toc-list">
+            <li class="toc-item">
+              <a class="toc-link" href="./prompt-craft/">
+                <span class="toc-num">01</span>
+                <span class="toc-text">
+                  <span class="toc-heading">从一次 504 报错<span class="clause">谈提示设计</span></span>
+                  <span class="toc-desc">一条只记录了超时的日志，足以判断数据库发生了死锁吗？</span>
+                </span>
+                <span class="toc-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li class="toc-item">
+              <a class="toc-link" href="./agent-workflows/">
+                <span class="toc-num">02</span>
+                <span class="toc-text">
+                  <span class="toc-heading">让 AI 修改代码时，<span class="clause">我会检查什么</span></span>
+                  <span class="toc-desc">两次请求分别耗时 <span class="clause">0 毫秒</span>和 <span class="clause">80 毫秒</span>，算出的平均值却是 <span class="clause">80 毫秒。</span></span>
+                </span>
+                <span class="toc-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li class="toc-item">
+              <a class="toc-link" href="./case-studies/">
+                <span class="toc-num">03</span>
+                <span class="toc-text">
+                  <span class="toc-heading">百万行 CSV 的<span class="clause">读取与内存占用</span></span>
+                  <span class="toc-desc">先存成列表，还是边读边算？用同一份文件测试两种 Python 写法。</span>
+                </span>
+                <span class="toc-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="spotlight-band" aria-labelledby="experiment">
+      <div class="wrap-wide spotlight-grid">
+        <div class="spotlight-copy">
+          <h2 class="section-title" id="experiment">一百万行日志，<span class="clause">需要多少内存？</span></h2>
+          <p class="spotlight-desc">两种读法对同一份模拟日志算出了相同的结果。逐行处理的峰值内存低了 94.9%。</p>
+          <a class="cta-link" href="./case-studies/#memory-results"><span class="cta-label">查看实验结果</span> <span class="cta-arrow" aria-hidden="true">→</span></a>
+        </div>
+        <div class="spotlight-metric">
+          <dl class="metric-display">
+            <div><dt>全部读入</dt><dd>352.5 <span>MiB</span></dd></div>
+            <div><dt>逐行处理</dt><dd>18.0 <span>MiB</span></dd></div>
+          </dl>
+          <p class="metric-caption">每种读法测 5 次，取峰值内存的中位数。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="about-section">
+      <div class="wrap-prose">
+        <h2 class="section-title">关于这份手札</h2>
+        <p>我选了网关日志来做这份课程作业。第一篇的日志只有一行，你可以复制给 AI，看看换个问法会得到什么回答。最后一篇用了整整一百万行，文末附有生成模拟数据和测量内存的 Python 脚本。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="watermark-footer">
+    <p class="course-watermark">《生成式人工智能及编程实践 2026年秋学期》</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="motion" width="920" height="380" viewBox="0 0 920 380" fill="none">
+  <style>
+    @media (max-width: 720px) {
+      svg > text { font-size: 28px; transform: translateY(3px); }
+      #metricLabels { font-size: 24px; }
+    }
+    @media (max-width: 460px) {
+      svg > line[x1="36"][x2="36"] { display: none; }
+      svg > text { font-size: 35px; transform: translate(-30px, 6px); }
+      #metricLabels { font-size: 29px; }
+    }
+    @media screen and (prefers-reduced-motion: no-preference) {
+      @keyframes add-strip {
+        from { opacity: 0; translate: 0 -14px; }
+      }
+      @keyframes read-strip {
+        from { opacity: 0.55; translate: -22px 0; }
+      }
+      svg:target .batch > :not(:first-child) {
+        animation: add-strip 420ms cubic-bezier(.22, .76, .24, 1) backwards;
+        animation-delay: calc(40ms + var(--order) * 80ms);
+      }
+      svg:target .stream {
+        animation: read-strip 540ms cubic-bezier(.22, .76, .24, 1) 140ms backwards;
+      }
+    }
+  </style>
+  <defs>
+    <!-- Matte warm-white paper strip surface lit from top-left -->
+    <linearGradient id="stripPaper" x1="0" y1="0" x2="264" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDFCF9"/>
+      <stop offset="60%" stop-color="#F8F7F2"/>
+      <stop offset="100%" stop-color="#EFECE4"/>
+    </linearGradient>
+
+    <!-- Upturned corner flap surface on active paper strip -->
+    <linearGradient id="stripFlap" x1="234" y1="0" x2="256" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="75%" stop-color="#F2F0E8"/>
+      <stop offset="100%" stop-color="#E3E1D8"/>
+    </linearGradient>
+
+    <!-- Matte slot card surface -->
+    <linearGradient id="slotCard" x1="0" y1="0" x2="0" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCFBF8"/>
+      <stop offset="100%" stop-color="#F2F1EC"/>
+    </linearGradient>
+
+    <g id="metricLabels" text-anchor="middle" font-size="18.5" font-weight="500"
+       font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif">
+      <text x="25" y="100">请求<tspan x="25" dy="1.17em">次数</tspan></text>
+      <text x="97" y="100">报错<tspan x="97" dy="1.17em">次数</tspan></text>
+      <text x="169" y="100">累计<tspan x="169" dy="1.17em">耗时</tspan></text>
+      <text x="241" y="100">最长<tspan x="241" dy="1.17em">耗时</tspan></text>
+    </g>
+
+    <!-- Restrained sage-grey contact shadow for stacked/active paper strips -->
+    <filter id="stripShadow" x="-6%" y="-16%" width="114%" height="142%">
+      <feDropShadow dx="1.5" dy="2.5" stdDeviation="2.2" flood-color="#A8B3AA" flood-opacity="0.30"/>
+    </filter>
+
+    <filter id="activeStripShadow" x="-6%" y="-20%" width="116%" height="150%">
+      <feDropShadow dx="2" dy="3.5" stdDeviation="3" flood-color="#9AA79D" flood-opacity="0.36"/>
+    </filter>
+
+    <!-- Reusable raw paper strip (264 x 30) for the stacked batch in upper half -->
+    <g id="batchStrip">
+      <path d="M 0 3 Q 0 0 3 0 L 248 0 L 264 16 L 264 27 Q 264 30 261 30 L 3 30 Q 0 30 0 27 Z"
+            fill="url(#stripPaper)" stroke="#C8CFC7" stroke-width="1"/>
+      <path d="M 248 0 L 248 13 Q 248 16 251 16 L 264 16 Z"
+            fill="#F4F2EB" stroke="#C0C8BF" stroke-width="0.9" stroke-linejoin="round"/>
+      <line x1="247.5" y1="0.5" x2="263.5" y2="16.5" stroke="#7A8E84" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="16" y1="15" x2="54" y2="15" stroke="#BFC6BF" stroke-width="2.3" stroke-linecap="round"/>
+      <line x1="68" y1="15" x2="142" y2="15" stroke="#B3BBB4" stroke-width="2.3" stroke-linecap="round"/>
+      <line x1="156" y1="15" x2="180" y2="15" stroke="#C4CBC4" stroke-width="2.3" stroke-linecap="round"/>
+      <line x1="194" y1="15" x2="234" y2="15" stroke="#BAC2BB" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- Seamless warm-white paper background (#F7F6F2) -->
+  <rect width="920" height="380" fill="#F7F6F2"/>
+
+  <!-- UPPER HALF: 全部读入 (Materializing entire pile in memory first) -->
+  <line x1="36" y1="87" x2="36" y2="109" stroke="#A36B47" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="48" y="104.5"
+        fill="#202522"
+        font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif"
+        font-size="18.5"
+        font-weight="600"
+        letter-spacing="0.02em">全部读入</text>
+
+  <!-- Full-height mist-green desk memory zone packed with all paper strips -->
+  <rect x="176" y="24" width="376" height="148" rx="10" fill="#EBEFEB" stroke="#D6DDD6" stroke-width="1"/>
+  <line x1="188" y1="38" x2="188" y2="158" stroke="#A36B47" stroke-width="2.5" stroke-linecap="round" opacity="0.72"/>
+
+  <!-- 7 identical log paper strips stacked and retained simultaneously on the desk -->
+  <g class="batch" filter="url(#stripShadow)">
+    <use href="#batchStrip" transform="translate(204, 128) rotate(-0.8)"/>
+    <use href="#batchStrip" style="--order: 1" transform="translate(214, 113) rotate(0.6)"/>
+    <use href="#batchStrip" style="--order: 2" transform="translate(208, 98) rotate(-0.5)"/>
+    <use href="#batchStrip" style="--order: 3" transform="translate(222, 83) rotate(0.7)"/>
+    <use href="#batchStrip" style="--order: 4" transform="translate(216, 68) rotate(-0.6)"/>
+    <use href="#batchStrip" style="--order: 5" transform="translate(230, 53) rotate(0.4)"/>
+    <!-- Topmost strip of the pile with signature forest-green crease -->
+    <g style="--order: 6" transform="translate(242, 37)">
+      <path d="M 0 3 Q 0 0 3 0 L 248 0 L 264 16 L 264 27 Q 264 30 261 30 L 3 30 Q 0 30 0 27 Z"
+            fill="url(#stripPaper)" stroke="#C2CAC1" stroke-width="1"/>
+      <path d="M 248 0 L 248 13 Q 248 16 251 16 L 264 16 Z"
+            fill="#F6F5EE" stroke="#B8C1B8" stroke-width="0.9" stroke-linejoin="round"/>
+      <line x1="247.2" y1="0.4" x2="263.6" y2="16.8" stroke="#285648" stroke-width="1.9" stroke-linecap="round"/>
+      <line x1="16" y1="15" x2="58" y2="15" stroke="#B6BEB7" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="72" y1="15" x2="146" y2="15" stroke="#A6B0A8" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="160" y1="15" x2="184" y2="15" stroke="#8FA299" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="198" y1="15" x2="234" y2="15" stroke="#ACB5AD" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Gathering bracket: waits for entire stack before feeding the 4 statistical slots -->
+  <path d="M 562 42 L 571 42 Q 576 42 576 47 L 576 149 Q 576 154 571 154 L 562 154"
+        fill="none" stroke="#8A958E" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="576" y1="98" x2="616" y2="98" stroke="#78837C" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M 610 92.5 L 617.5 98 L 610 103.5"
+        fill="none" stroke="#78837C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Four clean statistical slots (Upper: batch output) -->
+  <g transform="translate(632, 34)">
+    <!-- Slot 1: Request count -->
+    <rect x="0" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#CFD6CF" stroke-width="1"/>
+    <line x1="14" y1="22" x2="36" y2="22" stroke="#565F5A" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="14" y1="34" x2="36" y2="34" stroke="#565F5A" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="14" y1="46" x2="36" y2="46" stroke="#565F5A" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- Slot 2: Error count -->
+    <rect x="72" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#CFD6CF" stroke-width="1"/>
+    <circle cx="97" cy="23" r="4.5" fill="#A36B47"/>
+    <circle cx="97" cy="36.5" r="3.5" fill="#DCE1DC"/>
+    <circle cx="97" cy="48.5" r="3.5" fill="#DCE1DC"/>
+
+    <!-- Slot 3: Total latency -->
+    <rect x="144" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#CFD6CF" stroke-width="1"/>
+    <rect x="163" y="16" width="12" height="36" rx="4" fill="#E3E8E3"/>
+    <rect x="163" y="25" width="12" height="27" rx="4" fill="#565F5A"/>
+
+    <!-- Slot 4: Max latency -->
+    <rect x="216" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#CFD6CF" stroke-width="1"/>
+    <line x1="230" y1="20" x2="252" y2="20" stroke="#565F5A" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="236" y="25" width="10" height="27" rx="3.5" fill="#7C8780"/>
+    <use href="#metricLabels" fill="#465049"/>
+  </g>
+
+  <!-- Subtle mid-canvas editorial divider -->
+  <line x1="36" y1="190" x2="882" y2="190" stroke="#DADFD9" stroke-width="1"/>
+
+  <!-- LOWER HALF: 逐行处理 (Single active strip sliding & updating live) -->
+  <line x1="36" y1="273" x2="36" y2="295" stroke="#285648" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="48" y="290.5"
+        fill="#202522"
+        font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif"
+        font-size="18.5"
+        font-weight="600"
+        letter-spacing="0.02em">逐行处理</text>
+
+  <!-- Already-processed strips fading out cleanly on the left (zero overlap, released from memory) -->
+  <g opacity="0.22">
+    <rect x="176" y="270" width="38" height="28" rx="4" fill="#F4F3EE" stroke="#AAB4AC" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="185" y1="284" x2="205" y2="284" stroke="#B2BAB3" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g opacity="0.42">
+    <rect x="222" y="269" width="44" height="30" rx="4" fill="#F6F5F0" stroke="#A2ACA4" stroke-width="1" stroke-dasharray="3.5 2.5"/>
+    <line x1="232" y1="284" x2="256" y2="284" stroke="#AAB3AC" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Compact single-row reading window (aligned right at x=552, surrounded by open desk space) -->
+  <rect x="276" y="256" width="276" height="56" rx="10" fill="#EBEFEB" stroke="#CDD6CE" stroke-width="1"/>
+  <line x1="414" y1="248" x2="414" y2="256" stroke="#285648" stroke-width="1.6" stroke-linecap="round" opacity="0.58"/>
+  <line x1="414" y1="312" x2="414" y2="320" stroke="#285648" stroke-width="1.6" stroke-linecap="round" opacity="0.58"/>
+
+  <!-- Single active log paper strip in reading position with crisp forest-green folded corner -->
+  <g class="stream" transform="translate(286, 266)" filter="url(#activeStripShadow)">
+    <path d="M 0 3.5 Q 0 0 3.5 0 L 234 0 L 256 22 L 256 32.5 Q 256 36 252.5 36 L 3.5 36 Q 0 36 0 32.5 Z"
+          fill="url(#stripPaper)" stroke="#BBC5BB" stroke-width="1.1"/>
+    <!-- Upturned corner flap -->
+    <path d="M 234 0 L 234 18 Q 234 22 238 22 L 256 22 Z"
+          fill="url(#stripFlap)" stroke="#B3BDB4" stroke-width="1" stroke-linejoin="round"/>
+    <!-- Signature Forest-Green (#285648) crease line echoing homepage cover -->
+    <line x1="233.4" y1="0.6" x2="255.4" y2="22.6" stroke="#285648" stroke-width="2.3" stroke-linecap="round"/>
+
+    <!-- Structured active log segments being parsed on the single strip -->
+    <line x1="16" y1="18" x2="58" y2="18" stroke="#8C9E95" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="72" y1="18" x2="142" y2="18" stroke="#565F5A" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="156" y1="18" x2="182" y2="18" stroke="#285648" stroke-width="2.8" stroke-linecap="round"/>
+    <line x1="196" y1="18" x2="226" y2="18" stroke="#285648" stroke-width="2.8" stroke-linecap="round" opacity="0.78"/>
+  </g>
+
+  <!-- Direct forest-green flow line updating the 4 statistical slots immediately per strip -->
+  <line x1="560" y1="284" x2="616" y2="284" stroke="#285648" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 609.5 278.5 L 617.5 284 L 609.5 289.5"
+        fill="none" stroke="#285648" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Four clean statistical slots (Lower: identical results, updated live in place) -->
+  <g transform="translate(632, 220)">
+    <!-- Subtle top distribution spine linking the 4 live accumulator slots -->
+    <path d="M 25 -8 L 241 -8" fill="none" stroke="#285648" stroke-width="1.2" stroke-linecap="round" opacity="0.32"/>
+    <line x1="25" y1="-8" x2="25" y2="0" stroke="#285648" stroke-width="1.2" opacity="0.32"/>
+    <line x1="97" y1="-8" x2="97" y2="0" stroke="#285648" stroke-width="1.2" opacity="0.32"/>
+    <line x1="169" y1="-8" x2="169" y2="0" stroke="#285648" stroke-width="1.2" opacity="0.32"/>
+    <line x1="241" y1="-8" x2="241" y2="0" stroke="#285648" stroke-width="1.2" opacity="0.32"/>
+
+    <!-- Slot 1: Request count -->
+    <rect x="0" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#9FB3AA" stroke-width="1.2"/>
+    <line x1="14" y1="22" x2="36" y2="22" stroke="#285648" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="14" y1="34" x2="36" y2="34" stroke="#285648" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="14" y1="46" x2="36" y2="46" stroke="#285648" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- Slot 2: Error count -->
+    <rect x="72" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#9FB3AA" stroke-width="1.2"/>
+    <circle cx="97" cy="23" r="4.5" fill="#A36B47"/>
+    <circle cx="97" cy="36.5" r="3.5" fill="#DCE1DC"/>
+    <circle cx="97" cy="48.5" r="3.5" fill="#DCE1DC"/>
+
+    <!-- Slot 3: Total latency -->
+    <rect x="144" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#9FB3AA" stroke-width="1.2"/>
+    <rect x="163" y="16" width="12" height="36" rx="4" fill="#E1E8E3"/>
+    <rect x="163" y="25" width="12" height="27" rx="4" fill="#285648"/>
+
+    <!-- Slot 4: Max latency -->
+    <rect x="216" y="0" width="50" height="68" rx="8" fill="url(#slotCard)" stroke="#9FB3AA" stroke-width="1.2"/>
+    <line x1="230" y1="20" x2="252" y2="20" stroke="#285648" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="236" y="25" width="10" height="27" rx="3.5" fill="#285648" opacity="0.78"/>
+    <use href="#metricLabels" fill="#285648"/>
+  </g>
+</svg>
