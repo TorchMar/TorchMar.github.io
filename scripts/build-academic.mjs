@@ -277,6 +277,33 @@ ${entries}
 `
 }
 
+async function publishNotebook() {
+  const output = path.join(distDir, 'gai2026')
+  await fs.cp(path.join(rootDir, 'gai2026'), output, { recursive: true })
+
+  for (const slug of ['', 'prompt-craft', 'agent-workflows', 'case-studies']) {
+    // Keep explicit index files for local previews, but publish directory URLs.
+    const file = path.join(output, slug, 'index.html')
+    const html = await fs.readFile(file, 'utf8')
+    await fs.writeFile(file, html.replace(/(href="\.\.?\/(?:[\w-]+\/)?)index\.html(?=[#"])/g, '$1'))
+
+    if (!slug)
+      continue
+
+    // Preserve links shared before the articles moved into subdirectories.
+    const target = `./${slug}/`
+    await fs.writeFile(path.join(output, `${slug}.html`), `<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>编程手札</title>
+<script>location.replace('${target}' + location.search + location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0; url=${target}"></noscript>
+<a href="${target}">继续阅读</a>
+</html>
+`)
+  }
+}
+
 async function main() {
   const site = JSON.parse(await fs.readFile(path.join(academicDir, 'config', 'site.json'), 'utf8'))
 
@@ -317,7 +344,7 @@ async function main() {
 
   const redirectFiles = [...new Set([...htmlFiles, ...directoryAliases])]
   await writeLegacyRedirects(redirectFiles, siteUrl)
-  await fs.cp(path.join(rootDir, 'gai2026'), path.join(distDir, 'gai2026'), { recursive: true })
+  await publishNotebook()
   await syncFeeds(capturedFeeds)
   await Promise.all([
     fs.writeFile(path.join(distDir, 'sitemap.xml'), renderSitemap(siteUrl, htmlFiles)),

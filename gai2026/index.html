@@ -8,14 +8,14 @@
   <script defer src="./assets/motion.js"></script>
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header" id="top">
     <div class="nav-inner">
-      <a class="site-brand" href="./index.html">编程手札</a>
+      <a class="site-brand" href="#top">编程手札</a>
       <nav class="site-nav" aria-label="主导航">
-        <a class="nav-link is-active" href="./index.html" aria-current="page">首页</a>
-        <a class="nav-link" href="./prompt-craft.html">提示设计</a>
-        <a class="nav-link" href="./agent-workflows.html">代码审查</a>
-        <a class="nav-link" href="./case-studies.html">性能实验</a>
+        <a class="nav-link is-active" href="#top" aria-current="page">首页</a>
+        <a class="nav-link" href="./prompt-craft/index.html">提示设计</a>
+        <a class="nav-link" href="./agent-workflows/index.html">代码审查</a>
+        <a class="nav-link" href="./case-studies/index.html">性能实验</a>
       </nav>
     </div>
   </header>
@@ -26,7 +26,7 @@
         <div class="cover-copy">
           <h1 class="cover-title">生成式 AI<br>编程实践手札</h1>
           <p class="cover-lead">记录我用 AI 写代码时遇到的几个问题。</p>
-          <a class="cta-link" href="./prompt-craft.html"><span class="cta-label">从第一篇读起</span> <span class="cta-arrow" aria-hidden="true">→</span></a>
+          <a class="cta-link" href="./prompt-craft/index.html"><span class="cta-label">从第一篇读起</span> <span class="cta-arrow" aria-hidden="true">→</span></a>
         </div>
         <div class="cover-art">
           <img
@@ -46,7 +46,7 @@
           <h2 class="section-title">文章</h2>
           <ol class="toc-list">
             <li class="toc-item">
-              <a class="toc-link" href="./prompt-craft.html">
+              <a class="toc-link" href="./prompt-craft/index.html">
                 <span class="toc-num">01</span>
                 <span class="toc-text">
                   <span class="toc-heading">从一次 504 报错<span class="clause">谈提示设计</span></span>
@@ -56,7 +56,7 @@
               </a>
             </li>
             <li class="toc-item">
-              <a class="toc-link" href="./agent-workflows.html">
+              <a class="toc-link" href="./agent-workflows/index.html">
                 <span class="toc-num">02</span>
                 <span class="toc-text">
                   <span class="toc-heading">让 AI 修改代码时，<span class="clause">我会检查什么</span></span>
@@ -66,7 +66,7 @@
               </a>
             </li>
             <li class="toc-item">
-              <a class="toc-link" href="./case-studies.html">
+              <a class="toc-link" href="./case-studies/index.html">
                 <span class="toc-num">03</span>
                 <span class="toc-text">
                   <span class="toc-heading">百万行 CSV 的<span class="clause">读取与内存占用</span></span>
@@ -85,7 +85,7 @@
         <div class="spotlight-copy">
           <h2 class="section-title" id="experiment">一百万行日志，<span class="clause">需要多少内存？</span></h2>
           <p class="spotlight-desc">两种读法对同一份模拟日志算出了相同的结果。逐行处理的峰值内存低了 94.9%。</p>
-          <a class="cta-link" href="./case-studies.html#memory-results"><span class="cta-label">查看实验结果</span> <span class="cta-arrow" aria-hidden="true">→</span></a>
+          <a class="cta-link" href="./case-studies/index.html#memory-results"><span class="cta-label">查看实验结果</span> <span class="cta-arrow" aria-hidden="true">→</span></a>
         </div>
         <div class="spotlight-metric">
           <dl class="metric-display">
