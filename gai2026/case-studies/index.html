@@ -209,8 +209,49 @@ for row in rows:
             </tbody>
           </table>
         </div>
-        <p id="script"><a href="../assets/csv_benchmark.py">实验脚本与原始记录</a></p>
-        <p>脚本开头列出了这次实验的十组读数。想自己试试，可以把源码保存为 <code>csv_benchmark.py</code>，在 Windows 上用 Python 3 运行 <code>python csv_benchmark.py</code>。脚本会生成临时数据，核对统计结果，并打印每次的用时和峰值内存。</p>
+        <details class="raw-runs" id="raw-runs">
+          <summary>五轮实验的原始读数</summary>
+          <div class="run-tables">
+            <table class="editorial-table">
+              <caption>峰值内存（MiB）</caption>
+              <thead>
+                <tr>
+                  <th scope="col">轮次</th>
+                  <th scope="col" class="num">全部读入</th>
+                  <th scope="col" class="num">逐行处理</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">1</th><td class="num">352.019531</td><td class="num">17.984375</td></tr>
+                <tr><th scope="row">2</th><td class="num">353.253906</td><td class="num">18.011719</td></tr>
+                <tr><th scope="row">3</th><td class="num">353.425781</td><td class="num">18.222656</td></tr>
+                <tr><th scope="row">4</th><td class="num">352.464844</td><td class="num">17.925781</td></tr>
+                <tr><th scope="row">5</th><td class="num">351.941406</td><td class="num">18.218750</td></tr>
+              </tbody>
+            </table>
+            <table class="editorial-table">
+              <caption>读取和统计用时（秒）</caption>
+              <thead>
+                <tr>
+                  <th scope="col">轮次</th>
+                  <th scope="col" class="num">全部读入</th>
+                  <th scope="col" class="num">逐行处理</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">1</th><td class="num">1.575955</td><td class="num">1.442947</td></tr>
+                <tr><th scope="row">2</th><td class="num">1.679694</td><td class="num">1.341472</td></tr>
+                <tr><th scope="row">3</th><td class="num">1.749968</td><td class="num">1.452034</td></tr>
+                <tr><th scope="row">4</th><td class="num">1.530521</td><td class="num">1.411165</td></tr>
+                <tr><th scope="row">5</th><td class="num">1.568262</td><td class="num">1.362522</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>每列分别从小到大排序，排在第三位的数就是中位数。比如全部读入时，峰值内存的中位数是 352.464844 MiB，保留一位小数就是图中的 352.5 MiB。</p>
+        </details>
+
+        <p id="script"><a href="../assets/csv_benchmark.py" download="csv_benchmark.py">下载复现脚本与原始记录</a></p>
+        <p>脚本开头也列出了这十组读数。想自己试试，可以在 Windows 上用 Python 3 运行 <code>python csv_benchmark.py</code>。脚本会生成临时数据，核对统计结果，并打印每次的用时和峰值内存。</p>
       </div>
     </section>
 

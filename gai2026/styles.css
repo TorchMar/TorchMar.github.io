@@ -1164,6 +1164,57 @@ mark.op-good {
   white-space: nowrap;
 }
 
+.raw-runs {
+  margin-block: 28px;
+  border-block: 1px solid var(--line-strong);
+  scroll-margin-top: 24px;
+}
+
+.raw-runs summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 14px;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.raw-runs summary::-webkit-details-marker {
+  display: none;
+}
+
+.raw-runs summary::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg);
+  transition: transform var(--ease-link);
+}
+
+.raw-runs[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.run-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 306px), 1fr));
+  gap: 32px;
+  margin-block: 10px 20px;
+}
+
+.run-tables .editorial-table :is(td, th) {
+  width: auto;
+  padding: 9px 4px;
+}
+
+.raw-runs p {
+  margin-bottom: 22px;
+}
+
 /* 篇末文章导航 */
 .article-pager {
   margin-top: 88px;
