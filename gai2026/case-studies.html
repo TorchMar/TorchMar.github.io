@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>百万行 CSV 的读取与内存占用 · 编程手札</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./assets/motion.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="site-brand" href="./index.html">编程手札</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a class="nav-link" href="./index.html">首页</a>
+        <a class="nav-link" href="./prompt-craft.html">提示设计</a>
+        <a class="nav-link" href="./agent-workflows.html">代码审查</a>
+        <a class="nav-link is-active" href="./case-studies.html" aria-current="page">性能实验</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <header class="article-header wrap-prose">
+      <h1 class="article-title">百万行 CSV 的<span class="clause">读取与内存占用</span></h1>
+      <p class="article-lead">把一百万行模拟日志读成列表再统计，进程的峰值内存是 352.5 MiB。改成逐行统计，峰值降到 18.0 MiB，中位耗时从 1.58 秒缩短到 1.41 秒。</p>
+      <nav class="chapter-nav" aria-label="本文目录">
+        <a href="#sample">示例数据</a>
+        <a href="#readers">两种读法</a>
+        <a href="#memory-results">实验结果</a>
+        <a href="#conditions">实验条件</a>
+        <a href="#script">复现脚本</a>
+        <a href="#limits">适用范围</a>
+      </nav>
+    </header>
+
+    <section class="article-lead-visual wrap-figure" aria-label="两种读取方式的示意图">
+      <figure class="editorial-figure">
+        <picture>
+          <source media="screen and (prefers-reduced-motion: no-preference)" srcset="./assets/diagrams/paper-stream-compare.svg#motion">
+          <img
+            src="./assets/diagrams/paper-stream-compare.svg"
+            width="920"
+            height="380"
+            alt="全部读入时，纸条先堆成一摞。逐行处理时，每读一张就更新对应路由的请求次数、报错次数、总耗时和最长耗时。"
+          >
+        </picture>
+        <figcaption class="figure-caption">每张纸条代表一次请求。逐行读取时，每条路由只需保留右侧的四个数。</figcaption>
+      </figure>
+    </section>
+
+    <section class="article-section" id="sample">
+      <div class="wrap-prose">
+        <h2>先看三行日志</h2>
+        <p>假设订单接口收到了下面三次请求。这里把状态码在 500 到 599 之间的请求记为一次报错。</p>
+
+        <div class="table-wrap">
+          <table class="editorial-table">
+            <caption class="table-caption">示例数据</caption>
+            <thead>
+              <tr>
+                <th scope="col">路由</th>
+                <th class="num" scope="col">状态码</th>
+                <th class="num" scope="col">耗时</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>/orders</code></td>
+                <td class="num">200</td>
+                <td class="num">12 ms</td>
+              </tr>
+              <tr>
+                <td><code>/orders</code></td>
+                <td class="num">504</td>
+                <td class="num">80 ms</td>
+              </tr>
+              <tr>
+                <td><code>/orders</code></td>
+                <td class="num">200</td>
+                <td class="num">0 ms</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>读完前两行，已经有 2 次请求、1 次报错，总耗时 92 毫秒，最长 80 毫秒。第三行的耗时恰好是上一篇提到的 0 毫秒。把请求次数从 2 改成 3，另外三个数原样保留。整个过程都不用回头翻第一行。</p>
+      </div>
+    </section>
+
+    <section class="article-section" id="readers">
+      <div class="wrap-prose">
+        <h2>少写一个 <code>list()</code></h2>
+        <p>我会请 AI 保留统计函数，只改读取文件的那一行。改完先用上面的样例试一遍，看看最后那次请求有没有算进去。</p>
+      </div>
+
+      <div class="wrap-figure">
+        <div class="code-pair">
+          <div class="code-panel">
+            <div class="code-panel-title">全部读入</div>
+            <pre class="code-block"><code>rows = list(csv.DictReader(f))
+for row in rows:
+    update_stats(stats, row)</code></pre>
+          </div>
+          <div class="code-panel">
+            <div class="code-panel-title">逐行处理</div>
+            <pre class="code-block"><code>rows = csv.DictReader(f)
+for row in rows:
+    update_stats(stats, row)</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap-prose">
+        <p>两种写法都用 <code>csv.DictReader</code> 把每行转成一个字典。加上 <code>list()</code>，循环开始前，内存里就有了一百万个字典。去掉它，循环每次只取下一行，更新完统计表就用不到上一行了。</p>
+        <pre class="code-block"><code>def update_stats(stats, row):
+    ms = int(row["latency_ms"])
+    status = int(row["status"])
+    s = stats.setdefault(
+        row["route"], [0, 0, 0, 0]
+    )
+    s[0] += 1
+    s[1] += 500 &lt;= status &lt; 600
+    s[2] += ms
+    s[3] = max(s[3], ms)</code></pre>
+      </div>
+    </section>
+
+    <section class="article-section">
+      <div class="wrap-prose">
+        <h2>换成一百万行</h2>
+        <p>这次用 Python 生成了一百万条模拟日志，分属 10 条路由，其中 50,085 条的状态码是 504。两种写法各跑了五次，每条路由的四项统计都和生成数据时记下的结果一致。</p>
+      </div>
+
+      <div class="wrap-figure">
+        <div class="bar-chart" id="memory-results" role="group" aria-label="五次运行的进程峰值工作集中位数">
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span class="bar-label">全部读入</span>
+              <span class="bar-value">352.5 MiB</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill is-baseline" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span class="bar-label">逐行处理</span>
+              <span class="bar-value">18.0 MiB · 峰值降低 94.9%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill is-stream" style="width: 5.11%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap-prose">
+        <p>文件在磁盘上只有 14.87 MiB。读成列表后，除了字段里的文字，还要给列表、字典和字符串对象留出空间。逐行处理省去了同时保留这些对象的开销。</p>
+
+        <div class="table-wrap">
+          <table class="editorial-table">
+            <caption class="table-caption">读取和统计用时，每种写法各测五次</caption>
+            <thead>
+              <tr>
+                <th scope="col">读取方式</th>
+                <th class="num" scope="col">中位数</th>
+                <th class="num" scope="col">最短至最长</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>全部读入</td>
+                <td class="num">1.58 s</td>
+                <td class="num">1.53 至 1.75 s</td>
+              </tr>
+              <tr>
+                <td>逐行处理</td>
+                <td class="num">1.41 s</td>
+                <td class="num">1.34 至 1.45 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>这次省得最多的是内存。两种写法仍要解析每一行，把状态码和耗时转成整数，再做统计。表里只记录了总用时，无法看出哪一步最慢。</p>
+
+        <div class="table-wrap" id="conditions">
+          <table class="editorial-table">
+            <caption class="table-caption">实验条件</caption>
+            <tbody>
+              <tr>
+                <th scope="row">环境</th>
+                <td>Windows 11，Core i7-14700HX，CPython 3.13.5</td>
+              </tr>
+              <tr>
+                <th scope="row">输入</th>
+                <td>随机种子 20261214，100 万行数据和 1 行表头</td>
+              </tr>
+              <tr>
+                <th scope="row">计时</th>
+                <td>预读文件一次。两种写法交替运行，每次启动独立进程，计时不含启动、生成数据和核对结果。</td>
+              </tr>
+              <tr>
+                <th scope="row">内存</th>
+                <td>取五次进程峰值工作集的中位数，包含解释器占用。1 MiB 等于 1,048,576 字节。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p id="script"><a href="./assets/csv_benchmark.py">实验脚本与原始记录</a></p>
+        <p>脚本开头列出了这次实验的十组读数。想自己试试，可以把源码保存为 <code>csv_benchmark.py</code>，在 Windows 上用 Python 3 运行 <code>python csv_benchmark.py</code>。脚本会生成临时数据，核对统计结果，并打印每次的用时和峰值内存。</p>
+      </div>
+    </section>
+
+    <section class="article-section" id="limits">
+      <div class="wrap-prose">
+        <h2>如果每行的路径都不同呢？</h2>
+        <p>这份文件只有 10 条路由，统计表也只需要 10 行。假如日志里写的是 <code>/orders/101</code>、<code>/orders/102</code> 这样的订单路径，直接按路径统计，光这张表就可能长到一百万行。</p>
+        <p>如果关心的是订单接口整体的表现，可以先把这些路径归到 <code>/orders/{id}</code> 下。如果要逐笔查看订单，就得保留各自的记录。这时，18.0 MiB 这个数字就不适用了。</p>
+      </div>
+    </section>
+
+    <nav class="article-pager wrap-prose" aria-label="文章导航">
+      <a class="pager-link pager-prev" href="./agent-workflows.html">
+        <span class="pager-dir">上一篇</span>
+        <span class="pager-name">← 让 AI 修改代码时，我会检查什么</span>
+      </a>
+      <a class="pager-link pager-next" href="./index.html#articles">
+        <span class="pager-dir">返回目录</span>
+        <span class="pager-name">文章 →</span>
+      </a>
+    </nav>
+  </main>
+
+  <footer class="watermark-footer">
+    <p class="course-watermark">《生成式人工智能及编程实践 2026年秋学期》</p>
+  </footer>
+</body>
+</html>

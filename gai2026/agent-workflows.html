@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>让 AI 修改代码时，我会检查什么 · 编程手札</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="site-brand" href="./index.html">编程手札</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a class="nav-link" href="./index.html">首页</a>
+        <a class="nav-link" href="./prompt-craft.html">提示设计</a>
+        <a class="nav-link is-active" href="./agent-workflows.html" aria-current="page">代码审查</a>
+        <a class="nav-link" href="./case-studies.html">性能实验</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <header class="article-header wrap-prose">
+      <h1 class="article-title">让 AI 修改代码时，<span class="clause">我会检查什么</span></h1>
+      <p class="article-lead">两次请求分别耗时 0 毫秒和 80 毫秒，平均是 40 毫秒。下面的代码把 0 转成了空值。如果统计时跳过空值，就只剩下那次 80 毫秒的请求了。</p>
+    </header>
+
+    <section class="article-lead-visual wrap-figure" id="zero-value" aria-label="默认值运算符修改前后对比">
+      <div class="diff-showcase">
+        <div class="diff-row">
+          <span class="diff-label">原写法</span>
+          <code class="diff-code">const shown = latency <mark class="op-warn">||</mark> null;</code>
+          <span class="diff-outcome">latency 为 0 时得到 null</span>
+        </div>
+        <div class="diff-row">
+          <span class="diff-label">修改后</span>
+          <code class="diff-code">const shown = latency <mark class="op-good">??</mark> null;</code>
+          <span class="diff-outcome">latency 为 0 时保留 0</span>
+        </div>
+        <p class="diff-scope">这里的 <code>latency</code> 是非负整数。只有 <code>null</code> 和 <code>undefined</code> 表示耗时缺失。</p>
+      </div>
+    </section>
+
+    <section class="article-section">
+      <div class="wrap-prose">
+        <h2>为什么会丢掉 0？</h2>
+        <p>在 JavaScript 里，<code>||</code> 会把左边的值当作条件来判断。数字 <code>0</code> 在这里算作假，所以 <code>0 || null</code> 返回了右边的 <code>null</code>。</p>
+        <p>换成 <code>??</code> 后，只有左边是 <code>null</code> 或 <code>undefined</code> 时，才会用到右边的默认值。这样就能保留日志里记下的 <code>0</code>。</p>
+      </div>
+    </section>
+
+    <section class="article-section">
+      <div class="wrap-prose">
+        <h2>我会怎样让 AI 改这一行</h2>
+        <p>如果直接说“把 <code>||</code> 换成 <code>??</code>”，同一个文件里可能有好几处都符合要求。我会把要改的字段和预期结果写清楚。</p>
+        <div class="prompt-stack">
+          <blockquote class="prompt-card">
+            <p class="prompt-text">只改请求耗时 <code>latency</code> 的默认值处理。输入 0 时保留 0，输入 <code>null</code> 或 <code>undefined</code> 时返回 <code>null</code>。其他字段保持原样。请列出你改动的那一行。</p>
+          </blockquote>
+        </div>
+        <p>改完后，我会用四个值试一下。特意加上 <code>15</code>，是想确认普通的耗时也能原样返回。</p>
+
+        <div class="table-wrap">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th scope="col">输入</th>
+                <th scope="col">原写法 <code>||</code></th>
+                <th scope="col">修改后 <code>??</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0</code></td>
+                <td><code>null</code></td>
+                <td><strong><code>0</code></strong></td>
+              </tr>
+              <tr>
+                <td><code>15</code></td>
+                <td><code>15</code></td>
+                <td><code>15</code></td>
+              </tr>
+              <tr>
+                <td><code>null</code></td>
+                <td><code>null</code></td>
+                <td><code>null</code></td>
+              </tr>
+              <tr>
+                <td><code>undefined</code></td>
+                <td><code>null</code></td>
+                <td><code>null</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="article-section">
+      <div class="wrap-prose">
+        <h2>有一处 <code>||</code> 应该留下</h2>
+        <p>假设同一张日志表里还有一列服务名。服务名是空字符串时，页面要显示“未命名”。这时原来的写法恰好符合要求。</p>
+        <pre class="code-block"><code>const service = "";
+service || "未命名";  // "未命名"
+service ?? "未命名";  // ""</code></pre>
+        <p>换成 <code>??</code> 会保留空字符串，服务名那一格就空了。上面四个用例只测了耗时，发现不了这个问题。所以我还会对照修改前后的代码，确认 AI 只改了耗时那一行。</p>
+      </div>
+    </section>
+
+    <nav class="article-pager wrap-prose" aria-label="文章导航">
+      <a class="pager-link pager-prev" href="./prompt-craft.html">
+        <span class="pager-dir">上一篇</span>
+        <span class="pager-name">← 从一次 504 报错谈提示设计</span>
+      </a>
+      <a class="pager-link pager-next" href="./case-studies.html">
+        <span class="pager-dir">下一篇</span>
+        <span class="pager-name">百万行 CSV 的读取与内存占用 →</span>
+      </a>
+    </nav>
+  </main>
+
+  <footer class="watermark-footer">
+    <p class="course-watermark">《生成式人工智能及编程实践 2026年秋学期》</p>
+  </footer>
+</body>
+</html>

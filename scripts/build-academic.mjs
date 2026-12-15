@@ -317,6 +317,7 @@ async function main() {
 
   const redirectFiles = [...new Set([...htmlFiles, ...directoryAliases])]
   await writeLegacyRedirects(redirectFiles, siteUrl)
+  await fs.cp(path.join(rootDir, 'gai2026'), path.join(distDir, 'gai2026'), { recursive: true })
   await syncFeeds(capturedFeeds)
   await Promise.all([
     fs.writeFile(path.join(distDir, 'sitemap.xml'), renderSitemap(siteUrl, htmlFiles)),
